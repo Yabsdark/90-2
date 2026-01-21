@@ -6,7 +6,14 @@ import importlib.util
 from pathlib import Path
 
 import tkinter as tk
-from tkinter import ttk, filedialog, messagebox
+from tkinter import filedialog, messagebox
+
+try:
+    import ttkbootstrap as ttk
+    _USING_TTKBOOTSTRAP = True
+except Exception:
+    from tkinter import ttk  # type: ignore
+    _USING_TTKBOOTSTRAP = False
 
 
 def _ruta_src_desde_este_archivo() -> str:
@@ -106,6 +113,25 @@ def _parse_tasa_percent(txt: str, tasa_default: float) -> float:
         return tasa_default
 
 
+def _abrir_archivo_en_sistema(ruta: str):
+    if not ruta:
+        return
+    try:
+        if sys.platform.startswith("win"):
+            os.startfile(ruta)  # type: ignore[attr-defined]
+        elif sys.platform == "darwin":
+            import subprocess
+
+            subprocess.run(["open", ruta], check=False)
+        else:
+            import subprocess
+
+            subprocess.run(["xdg-open", ruta], check=False)
+    except Exception:
+        # No bloqueamos el flujo si el sistema no puede abrirlo.
+        pass
+
+
 class _Fila:
     def __init__(self, master, row_index: int, estados_display, *, cfg, tasa_default: float):
         self.row_index = row_index
@@ -130,6 +156,14 @@ class _Fila:
         self.btn_browse.grid(row=row_index, column=1, padx=2, pady=4)
         self.cbo_estado.grid(row=row_index, column=2, padx=6, pady=4)
         self.entry_tasa.grid(row=row_index, column=3, padx=6, pady=4)
+
+    def destroy(self):
+        """Elimina los widgets de esta fila del formulario."""
+        for w in (self.entry_ruta, self.btn_browse, self.cbo_estado, self.entry_tasa):
+            try:
+                w.destroy()
+            except Exception:
+                pass
 
     def _browse(self):
         archivos = filedialog.askopenfilenames(
@@ -170,21 +204,26 @@ def run_formulario():
     estados_display = [e for (e, _p) in estados]
     estado_to_path = {e: p for (e, p) in estados}
 
-    root = tk.Tk()
-    root.title(cfg.WINDOW_TITLE)
+    if _USING_TTKBOOTSTRAP and hasattr(ttk, "Window"):
+        theme = getattr(cfg, "THEME", "flatly")
+        root = ttk.Window(themename=theme)
+        root.title(cfg.WINDOW_TITLE)
+    else:
+        root = tk.Tk()
+        root.title(cfg.WINDOW_TITLE)
 
-    # Colores (limitado en ttk, pero aplicamos al fondo raíz y etiquetas)
-    try:
-        root.configure(background=cfg.BG_COLOR)
-    except Exception:
-        pass
+        # Colores (limitado en ttk clásico)
+        try:
+            root.configure(background=cfg.BG_COLOR)
+        except Exception:
+            pass
 
-    style = ttk.Style()
-    try:
-        style.configure("TFrame", background=cfg.BG_COLOR)
-        style.configure("TLabel", background=cfg.BG_COLOR, foreground=cfg.FG_COLOR)
-    except Exception:
-        pass
+        style = ttk.Style()
+        try:
+            style.configure("TFrame", background=cfg.BG_COLOR)
+            style.configure("TLabel", background=cfg.BG_COLOR, foreground=cfg.FG_COLOR)
+        except Exception:
+            pass
 
     frm = ttk.Frame(root, padding=cfg.PADDING)
     frm.grid(row=0, column=0, sticky="nsew")
@@ -202,6 +241,13 @@ def run_formulario():
         idx = len(filas) + 1
         fila = _Fila(frm, idx, estados_display, cfg=cfg, tasa_default=TASA_IMPUESTO)
         filas.append(fila)
+
+    def _quitar_fila():
+        # Quita la última fila agregada (deja al menos 1 fila)
+        if len(filas) <= 1:
+            return
+        fila = filas.pop()
+        fila.destroy()
 
     def _ejecutar():
         seleccion = [f.get() for f in filas]
@@ -259,14 +305,16 @@ def run_formulario():
             datos_total.extend(datos_filtrados)
 
         salida = os.path.join(_workspace_root_desde_src(ruta_src), "plantilla_90_2.xlsx")
+        salida_real = salida
         try:
             from View.formato_excel import crear_plantilla_90_2_visual
 
-            crear_plantilla_90_2_visual(datos_total, salida, tasa_por_tabla=tasa_por_tabla)
+            salida_real = crear_plantilla_90_2_visual(datos_total, salida, tasa_por_tabla=tasa_por_tabla) or salida
         except Exception:
-            crear_plantilla_90_2_en_una_hoja(datos_total, salida, tasa=TASA_IMPUESTO)
+            salida_real = crear_plantilla_90_2_en_una_hoja(datos_total, salida, tasa=TASA_IMPUESTO) or salida
 
-        messagebox.showinfo("Listo", f"Archivo generado:\n{salida}")
+        messagebox.showinfo("Listo", f"Archivo generado:\n{salida_real}")
+        _abrir_archivo_en_sistema(salida_real)
 
     _agregar_fila()
 
@@ -274,7 +322,8 @@ def run_formulario():
     btns.grid(row=999, column=0, columnspan=4, sticky="e", pady=(10, 0))
 
     ttk.Button(btns, text="+", width=cfg.BTN_PLUS_WIDTH, command=_agregar_fila).grid(row=0, column=0, padx=6)
-    ttk.Button(btns, text="Ejecutar", command=_ejecutar).grid(row=0, column=1)
+    ttk.Button(btns, text="-", width=cfg.BTN_PLUS_WIDTH, command=_quitar_fila).grid(row=0, column=1, padx=6)
+    ttk.Button(btns, text="Ejecutar", command=_ejecutar).grid(row=0, column=2)
 
     root.mainloop()
 

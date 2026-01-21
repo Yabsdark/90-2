@@ -75,6 +75,54 @@ def corregir_frase_final(frase):
             
     return " ".join(frase_corregida)
 
+
+def _parse_importe(texto):
+    """Convierte importes tipo '$0.00', '1,234.50', '0.00' a número."""
+    if texto is None:
+        return None
+    v_limpio = re.sub(r"[^0-9.\-]", "", str(texto))
+    if v_limpio in ("", "-", "."):
+        return None
+    try:
+        valor_float = float(v_limpio)
+        return int(valor_float) if valor_float.is_integer() else valor_float
+    except ValueError:
+        return None
+
+
+def _separar_concepto_y_importe(texto):
+    """Si el texto termina en número, separa (concepto, importe_raw)."""
+    if texto is None:
+        return None, None
+    s = str(texto).strip()
+    if not s:
+        return None, None
+    m = re.search(r"(-?\$?\s*\d[\d,]*\.?\d*)\s*$", s)
+    if not m:
+        return s, None
+    concepto = s[: m.start()].strip()
+    importe_raw = m.group(1).strip()
+    return concepto, importe_raw
+
+
+def _parece_importe(importe_raw: str) -> bool:
+    """Heurística: distingue importes reales vs números pequeños de texto (p.ej. 'Art. 9')."""
+    if importe_raw is None:
+        return False
+    s = str(importe_raw).strip()
+    if not s:
+        return False
+    # Si trae separadores/moneda/decimales, casi seguro es importe
+    if any(ch in s for ch in (",", ".", "$")):
+        return True
+    # Si tiene >= 3 dígitos (100+), probablemente es importe
+    solo_dig = re.sub(r"\D", "", s)
+    if len(solo_dig) >= 3:
+        return True
+    # Como último recurso, si numéricamente es >= 100
+    v = _parse_importe(s)
+    return (v is not None) and (abs(float(v)) >= 100.0)
+
 def procesar_pdf_final(ruta):
     ruta_str = str(ruta)
     if not os.path.exists(ruta_str):
@@ -167,11 +215,11 @@ def procesar_pdf_final(ruta):
             
             # --- DETECCIÓN DE PATRONES ---
             
-            # CASO 1: Línea solitaria (Ej: "A.")
-            match_solo_letra = re.match(r"^([A-K])\.?$", linea)
-            
-            # CASO 2: Línea combinada (Ej: "F. IMPUESTO...")
-            match_con_texto = re.match(r"^([A-K])[\.\s]\s*(.+)", linea)
+            # CASO 1: Línea solitaria (Ej: "A.", "G:", "H.-")
+            match_solo_letra = re.match(r"^\s*([A-K])\s*[\.:\)\-]*\s*$", linea)
+
+            # CASO 2: Línea combinada (Ej: "F. IMPUESTO...", "G: ACTUALIZACIÓN")
+            match_con_texto = re.match(r"^\s*([A-K])\s*[\.:\)\-]\s*(.+)$", linea)
 
             letra = None
             concepto_sucio = None # Texto antes de corregir
@@ -180,30 +228,50 @@ def procesar_pdf_final(ruta):
 
             if match_solo_letra:
                 letra = match_solo_letra.group(1)
-                if i + 2 < len(lineas):
-                    concepto_sucio = lineas[i+1] # La descripción está abajo
-                    valor_raw = lineas[i+2]      # El valor está 2 líneas abajo
-                    salto = 2 
+                if i + 1 < len(lineas):
+                    # Puede venir como:
+                    #   G.
+                    #   ACTUALIZACIÓN
+                    #   0.00
+                    # o como:
+                    #   G.
+                    #   ACTUALIZACIÓN 0.00
+                    c1 = lineas[i + 1]
+                    concepto_tmp, importe_tmp = _separar_concepto_y_importe(c1)
+                    if importe_tmp is not None and _parece_importe(importe_tmp):
+                        concepto_sucio = concepto_tmp
+                        valor_raw = importe_tmp
+                        salto = 1
+                    elif i + 2 < len(lineas):
+                        concepto_sucio = c1
+                        valor_raw = lineas[i + 2]
+                        salto = 2
 
             elif match_con_texto:
                 letra = match_con_texto.group(1)
-                concepto_sucio = match_con_texto.group(2) # La descripción está ahí mismo
-                if i + 1 < len(lineas):
-                    valor_raw = lineas[i+1]      # El valor está 1 línea abajo
-                    salto = 1
+                resto = match_con_texto.group(2)
+
+                # Puede venir como "G. ACTUALIZACIÓN 0.00" (importe en la misma línea)
+                concepto_tmp, importe_tmp = _separar_concepto_y_importe(resto)
+                if importe_tmp is not None and _parece_importe(importe_tmp):
+                    concepto_sucio = concepto_tmp
+                    valor_raw = importe_tmp
+                    salto = 0
+                else:
+                    concepto_sucio = resto
+                    if i + 1 < len(lineas):
+                        valor_raw = lineas[i + 1]
+                        salto = 1
 
             # --- PROCESAMIENTO Y CORRECCIÓN ---
-            if letra and valor_raw:
+            if letra and valor_raw is not None and concepto_sucio:
                 # 1. CORREGIR LA FRASE USANDO EL DICCIONARIO
                 # Aquí es donde "PORI" se convierte en "POR"
                 concepto_final = corregir_frase_final(concepto_sucio)
 
                 # 2. LIMPIAR EL VALOR NUMÉRICO
-                v_limpio = valor_raw.replace(',', '').replace('%', '')
-                try:
-                    valor_float = float(v_limpio)
-                    val_final = int(valor_float) if valor_float.is_integer() else valor_float
-                except ValueError:
+                val_final = _parse_importe(valor_raw)
+                if val_final is None:
                     val_final = 0
 
                 lista_conceptos.append({
@@ -217,6 +285,55 @@ def procesar_pdf_final(ruta):
                 continue
 
             i += 1
+
+        # 3.2 Fallback específico para letra C (EXCENTOS):
+        # Evita casos donde el parser tomó el "9" de "Art. 9" como importe.
+        c_regex = re.search(
+            r"\bC\s*[\.:\)\-]*\s*(?:\r?\n\s*)*MONTO\s+DE\s+LOS\s+CONCEPTOS\s+QUE\s+NO\s+FORMAN\s+PARTE\s+DEL\s+IMPUESTO\s*ART\.?\s*9\s*(?:\r?\n\s*)*([\-\$0-9,\.]+)",
+            texto_completo,
+            flags_busqueda,
+        )
+        if c_regex:
+            v_c = _parse_importe(c_regex.group(1))
+            if v_c is not None:
+                # Si ya existe C pero es sospechosamente pequeño, lo corregimos; si no existe, lo agregamos.
+                c_items = [x for x in lista_conceptos if isinstance(x, dict) and str(x.get("Letra", "")).strip().upper() == "C"]
+                if c_items:
+                    for it in c_items:
+                        imp = it.get("Importe")
+                        imp_num = _parse_importe(imp)
+                        if (imp_num is None) or (abs(float(imp_num)) < 100.0):
+                            it["Importe"] = int(v_c) if float(v_c).is_integer() else v_c
+                            it["Concepto"] = "MONTO DE LOS CONCEPTOS QUE NO FORMAN PARTE DEL IMPUESTO ART 9"
+                else:
+                    lista_conceptos.append({
+                        "Letra": "C",
+                        "Concepto": "MONTO DE LOS CONCEPTOS QUE NO FORMAN PARTE DEL IMPUESTO ART 9",
+                        "Importe": int(v_c) if float(v_c).is_integer() else v_c,
+                    })
+
+        # 3.1 Fallback específico para G/H (por si el PDF viene con cortes raros de línea)
+        letras_encontradas = {str(x.get("Letra", "")).strip().upper() for x in lista_conceptos if isinstance(x, dict)}
+
+        if "G" not in letras_encontradas:
+            m_act = re.search(
+                r"\bG\s*[\.:\)\-]*\s*(?:\r?\n\s*)*ACTUALIZACI[ÓO]N\s*(?:\r?\n\s*)*([-\$0-9,\.]+)",
+                texto_completo,
+                flags_busqueda,
+            )
+            if m_act:
+                v = _parse_importe(m_act.group(1))
+                lista_conceptos.append({"Letra": "G", "Concepto": "ACTUALIZACION", "Importe": v if v is not None else 0})
+
+        if "H" not in letras_encontradas:
+            m_rec = re.search(
+                r"\bH\s*[\.:\)\-]*\s*(?:\r?\n\s*)*RECARGOS\s*(?:\r?\n\s*)*([-\$0-9,\.]+)",
+                texto_completo,
+                flags_busqueda,
+            )
+            if m_rec:
+                v = _parse_importe(m_rec.group(1))
+                lista_conceptos.append({"Letra": "H", "Concepto": "RECARGOS", "Importe": v if v is not None else 0})
 
         m_bancos = re.search(Patron_Bancos, texto_completo, flags_busqueda)
         # 4. Generar JSON

@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Packaging / build
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Unit test / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# VS Code
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Output / generated files
+output*.txt
+resultado*.json
+
+# Excel generated files
+*.xlsx
+*.xls
+*.xlsm
+*.xltx
+*.xltm
+
+# PDF/text exports (optional)
+*.txt
+
+# If you want to keep some .txt files tracked, comment the line above.

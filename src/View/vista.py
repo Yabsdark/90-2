@@ -389,12 +389,15 @@ def crear_plantilla_90_2_en_una_hoja(datos, nombre_archivo_salida='plantilla_90_
     try:
         wb.save(nombre_archivo_salida)
         print(f"Archivo generado: {nombre_archivo_salida}")
+        return nombre_archivo_salida
     except PermissionError:
         # Normalmente pasa si el .xlsx está abierto en Excel
         base, ext = os.path.splitext(nombre_archivo_salida)
         ts = datetime.now().strftime("%Y%m%d_%H%M%S")
         alterno = f"{base}_{ts}{ext or '.xlsx'}"
         wb.save(alterno)
+        print(f"Archivo original ocupado. Guardado como: {alterno}")
+        return alterno
         print(
             f"No se pudo sobrescribir '{nombre_archivo_salida}' (probablemente está abierto). "
             f"Se guardó como: {alterno}"

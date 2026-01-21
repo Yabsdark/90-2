@@ -266,7 +266,10 @@ def _llenar_tabla(ws, datos, start_row, start_col, id_tabla):
     fila = r3 + 1
     idx_counter = 1
     
-    formato_moneda = '_-$ * #,##0_-;-$ * #,##0_-;_-;_-@' # Formato contabilidad
+    # Formato contabilidad: (positivo; negativo; cero; texto)
+    # Importante: el formato anterior ocultaba los ceros (sección 3 = "_-") y por eso
+    # ACTUALIZACIONES/RECARGOS se veían en blanco cuando venían como 0.
+    formato_moneda = '_-$ * #,##0_-;_-$ * -#,##0_-;_-$ * 0_-;_-@'
     
     for registro in datos:
         valores = _normalizar_valores(registro)
@@ -419,11 +422,14 @@ def crear_plantilla_90_2_visual(datos, nombre_archivo='plantilla_90_2.xlsx', tas
     try:
         wb.save(nombre_archivo)
         print(f"Archivo creado exitosamente: {nombre_archivo}")
+        return nombre_archivo
     except PermissionError:
-        ts = datetime.now().strftime("%H%M%S")
-        nuevo_nombre = f"plantilla_90_2_{ts}.xlsx"
+        base, ext = os.path.splitext(str(nombre_archivo))
+        ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+        nuevo_nombre = f"{base}_{ts}{ext or '.xlsx'}"
         wb.save(nuevo_nombre)
         print(f"Archivo original ocupado. Guardado como: {nuevo_nombre}")
+        return nuevo_nombre
 
 if __name__ == "__main__":
     # Conectar con el controlador para obtener el JSON consolidado

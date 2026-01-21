@@ -7,6 +7,10 @@ Edita estos valores para ajustar el look & feel sin tocar la lógica.
 WINDOW_TITLE = "90-2 - Generador"
 PADDING = 10
 
+# Tema (ttkbootstrap)
+# Opciones comunes: flatly, cosmo, litera, lumen, sandstone, superhero, darkly, cyborg
+THEME = "flatly"
+
 # Tamaños (ancho en caracteres para widgets ttk)
 ENTRY_RUTA_WIDTH = 55
 BTN_BROWSE_WIDTH = 3
