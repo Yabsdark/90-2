@@ -1,0 +1,22 @@
+{
+    "encabezado": {
+        "entidad": "GOBIERNO DEL ESTADO DE AGUASCALIENTES",
+        "documento": "FORMULARIO PARA EL PAGO DE IMPUESTO SOBRE NOMINAS"
+    },
+    "contribuyente": {
+        "rfc": "SCM891206QV5",
+        "razon_social": "3) TIPO DE DECLARACION",
+        "folio": "10220966",
+        "fecha_presentacion": "10/02/2025"
+    },
+    "detalles_pago": {
+        "total_erogaciones": "183243.00",
+        "erogaciones_exentas": "26900.00",
+        "base_impuesto": "156343.00",
+        "tasa": "1.50%",
+        "impuesto_determinado": "3909.00",
+        "retenciones": "0.00",
+        "otros_conceptos": "0.00",
+        "total_a_pagar": "3909.00"
+    }
+}

@@ -1,0 +1,25 @@
+38731752 folio 
+1120708420 folio Banco
+44200 cp
+ARTESANOS colonia
+GUADALAJARA poblacion
+SCM891206QV5 Rfc
+FOLIO BANCO: 
+Hoja 1 de 1
+SMC CORPORATION MEXICO S A DE C V
+AV FEDERALISMO NORTE 1172
+006816801 registro estatal
+Impuesto Sobre Nomina (ISN) tramite
+2025
+ folioFactura: En proceso
+2025 año
+6001
+ISN ENERO ART. 13 LIEJ Base gravable: $257,437.00 Concepto
+Empleados: 7
+7,723.00
+0
+Sub Total
+7,723.00
+7,723.00
+Guadalajara, Jalisco 10 de FEBRERO de 2025
+10:10
