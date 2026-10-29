@@ -12,7 +12,7 @@ sys.path.append(ruta_src)
 
 from Config.Bancos import obtener_patron_bancos
 
-carpeta = Path(r"C:\Users\Conalep2\Documents\Python programas\Aud\90-2\SMC\CHIHUAHUA\90-2_6")
+carpeta = Path(__file__).resolve().parents[2] / "SMC" / "CHIHUAHUA" / "90-2_6"
 
 def Procesar_Chihuaha(carpeta: Path):
     bancos_set = obtener_patron_bancos()

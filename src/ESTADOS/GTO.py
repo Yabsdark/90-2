@@ -15,7 +15,7 @@ sys.path.append(ruta_src)
 from Config.Bancos import obtener_patron_bancos
 
 # Carpeta de PDFs
-carpeta = Path(r"C:\Users\Conalep2\Documents\Python programas\Aud\90-2\SMC\GTO\90-2_1")
+carpeta = Path(__file__).resolve().parents[2] / "SMC" / "GTO" / "90-2_1"
 
 # --- TU DICCIONARIO ACTUALIZADO ---
 DICCIONARIO_SAT = [

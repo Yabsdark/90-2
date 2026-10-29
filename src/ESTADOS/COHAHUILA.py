@@ -19,7 +19,7 @@ patron_texto_bancos = "|".join(bancos_set)
 # Ahora creamos el grupo de captura con paréntesis
 Patron_Bancos = rf"({patron_texto_bancos})"
 # --- 1. CONFIGURACIÓN ---
-carpeta = Path(r"C:\Users\Conalep2\Documents\Python programas\Aud\90-2\SMC\COAHUILA\90-2_12")
+carpeta = Path(__file__).resolve().parents[2] / "SMC" / "COAHUILA" / "90-2_12"
 
 
 def _parse_monto_local(valor):
