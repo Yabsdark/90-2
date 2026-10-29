@@ -19,7 +19,7 @@ patron_texto_bancos = "|".join(bancos_set)
 # Ahora creamos el grupo de captura con paréntesis
 Patron_Bancos = rf"({patron_texto_bancos})"
 # --- 1. CONFIGURACIÓN ---
-carpeta = Path(r"C:\Users\Conalep2\Documents\Python programas\Aud\90-2\SMC\JALISCO\90-2_3")
+carpeta = Path(__file__).resolve().parents[2] / "SMC" / "JALISCO" / "90-2_3"
 def Procesar_Jalisco(carpeta: Path):
     # --- 2. PATRONES (REGEX) ---
     # Usamos re.DOTALL para saltos de línea y re.IGNORECASE.

@@ -405,11 +405,12 @@ def crear_plantilla_90_2_en_una_hoja(datos, nombre_archivo_salida='plantilla_90_
 
 
 if __name__ == "__main__":
-    def _run_cli():
-        ruta_actual = os.path.dirname(os.path.abspath(__file__))
-        ruta_src = os.path.dirname(ruta_actual)
+    ruta_actual = os.path.dirname(os.path.abspath(__file__))
+    ruta_src = os.path.dirname(ruta_actual)
+    if ruta_src not in sys.path:
         sys.path.append(ruta_src)
 
+    def _run_cli():
         from control.controlador import obtener_resultados_estados
 
         datos = obtener_resultados_estados(imprimir_json=False)

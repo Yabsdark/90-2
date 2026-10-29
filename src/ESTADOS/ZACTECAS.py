@@ -19,7 +19,7 @@ patron_texto_bancos = "|".join(bancos_set)
 # Ahora creamos el grupo de captura con paréntesis
 Patron_Bancos = rf"({patron_texto_bancos})"
 # --- 1. CONFIGURACIÓN ---
-carpeta = Path(r"C:\Users\Conalep2\Documents\Python programas\Aud\90-2\SMC\ZACATECAS\90-2_4")
+carpeta = Path(__file__).resolve().parents[2] / "SMC" / "ZACATECAS" / "90-2_4"
 def Procesar_Zacatecas(carpeta: Path):
     # --- 2. PATRONES (REGEX) ---
     # Mantenemos tus patrones originales, solo asegurando que funcionen con los flags.

@@ -13,7 +13,7 @@ sys.path.append(ruta_src)
 from Config.Bancos import obtener_patron_bancos
 
 
-carpeta = Path(r"C:\Users\Conalep2\Documents\Python programas\Aud\90-2\SMC\AGUASCALIENTES\90-2_2")
+carpeta = Path(__file__).resolve().parents[2] / "SMC" / "AGUASCALIENTES" / "90-2_2"
 def Procesar_aguascalientes(carpeta: Path):
     bancos_set = obtener_patron_bancos()
     patron_texto_bancos = "|".join(bancos_set)
